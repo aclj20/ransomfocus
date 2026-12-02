@@ -1,0 +1,126 @@
+# Catálogo de comportamientos del ransomware (Etapa 3).
+# Transcrito del Apéndice A del informe. Cada señal permite localizar funciones
+# semilla: cadenas de texto, interfaces del sistema, constantes criptográficas e
+# indicadores de resolución dinámica. Editar aquí ajusta el método sin tocar el
+# código.
+version: 1
+
+# ---- Señales por cadenas de texto (Apéndice A.1) ----
+cadenas:
+  - id: borrado_instantaneas
+    tecnica: T1490
+    nombre: Eliminación de instantáneas de volumen
+    patrones:
+      - "vssadmin delete shadows"
+      - "wmic shadowcopy delete"
+      - "vssadmin resize shadowstorage"
+  - id: modificacion_arranque
+    tecnica: T1490
+    nombre: Modificación del arranque
+    patrones:
+      - "bcdedit /set"
+      - "recoveryenabled no"
+      - "bootstatuspolicy ignoreallfailures"
+  - id: borrado_respaldos
+    tecnica: T1490
+    nombre: Eliminación del catálogo de respaldos
+    patrones:
+      - "wbadmin delete catalog"
+      - "wbadmin delete systemstatebackup"
+  - id: nota_rescate
+    tecnica: T1486
+    nombre: Nota de rescate
+    patrones:
+      - "readme"
+      - "how to decrypt"
+      - "your files have been encrypted"
+      - ".onion"
+  - id: interpretes_comandos
+    tecnica: T1059
+    nombre: Intérpretes de comandos
+    patrones:
+      - "cmd.exe /c"
+      - "powershell"
+
+# ---- Señales por interfaces importadas (Apéndice A.3) ----
+interfaces:
+  - id: descubrimiento_archivos
+    tecnica: T1083
+    nombre: Descubrimiento de archivos
+    apis: [FindFirstFileExW, FindNextFile, FindFirstFileW, FindClose,
+           GetFileAttributes, GetFileAttributesW, NtOpenDirectoryObject,
+           GetLogicalDrives, GetDriveType, GetDriveTypeW]
+  - id: operaciones_archivos
+    tecnica: T1486
+    nombre: Operaciones sobre archivos
+    apis: [NtCreateFile, NtReadFile, NtWriteFile, CreateFileW, ReadFile,
+           WriteFile, SetFilePointerEx, SetFileAttributesW, GetFileType]
+  - id: renombrado_movimiento
+    tecnica: T1486
+    nombre: Renombrado y movimiento
+    apis: [MoveFileWithProgressW, MoveFileEx, MoveFileExW, MoveFileW]
+  - id: cifrado_sistema
+    tecnica: T1486
+    nombre: Cifrado mediante interfaces del sistema
+    apis: [CryptEncrypt, CryptGenKey, CryptExportKey, CryptAcquireContext,
+           CryptAcquireContextW, BCryptEncrypt, BCryptGenerateSymmetricKey,
+           CryptImportKey, CryptDeriveKey]
+  - id: enumeracion_procesos
+    tecnica: T1057
+    nombre: Enumeración de procesos
+    apis: [CreateToolhelp32Snapshot, Process32FirstW, Process32NextW,
+           Process32First, Process32Next]
+  - id: terminacion_procesos
+    tecnica: T1489
+    nombre: Terminación de procesos y servicios
+    apis: [OpenProcess, TerminateProcess, OpenSCManager, OpenSCManagerW,
+           OpenService, OpenServiceW, ControlService]
+  - id: persistencia
+    tecnica: T1547
+    nombre: Persistencia
+    apis: [RegCreateKey, RegCreateKeyExW, RegSetValue, RegSetValueExW,
+           NtOpenKey, CreateService, CreateServiceW]
+  - id: comunicacion_operador
+    tecnica: T1071
+    nombre: Comunicación con el operador
+    apis: [WinHttpOpen, WinHttpSendRequest, InternetOpen, InternetOpenW,
+           InternetOpenUrl, InternetOpenUrlW, socket, connect, send]
+  - id: evasion_antianalisis
+    tecnica: T1497
+    nombre: Evasión y anti-análisis
+    apis: [IsDebuggerPresent, CheckRemoteDebuggerPresent, GetTickCount,
+           GetTickCount64, NtQueryInformationProcess, GetSystemInfo]
+
+# ---- Constantes criptográficas (Apéndice A.2) ----
+# Marcadores que, si aparecen entre las cadenas/constantes de una función, la
+# señalan como criptográfica. Las tablas completas de AES/SHA se detectan por el
+# módulo de constantes; aquí van los marcadores textuales inequívocos.
+constantes_cripto:
+  - id: chacha_salsa
+    primitiva: ChaCha20/Salsa20
+    marcadores: ["expand 32-byte k", "expand 16-byte k"]
+  - id: curve25519
+    primitiva: Curve25519/X25519
+    marcadores: []   # primo de campo 2^255-19; se detecta por constante numérica
+  - id: aes
+    primitiva: AES
+    marcadores: []   # S-box; se detecta por tabla de sustitución
+  - id: sha256
+    primitiva: SHA-256
+    marcadores: []   # constantes de inicialización
+  - id: device_io_aleatoriedad
+    primitiva: Aleatoriedad del núcleo
+    marcadores: []   # código de control 0x390008 en DeviceIoControl
+
+# ---- Resolución dinámica de interfaces (Apéndice A.4) ----
+resolucion_dinamica:
+  - id: carga_diferida
+    indicador: Interfaces de carga diferida
+    apis: [LdrLoadDll, LdrGetProcedureAddress, LoadLibrary, LoadLibraryA,
+           LoadLibraryW, LoadLibraryExW, GetProcAddress]
+  - id: recorrido_peb
+    indicador: Recorrido del bloque de entorno del proceso
+    apis: []
+  - id: resumenes_nombres
+    indicador: Resúmenes sobre nombres de API en lugar de comparación textual
+    apis: []

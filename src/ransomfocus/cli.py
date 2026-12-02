@@ -1,0 +1,125 @@
+"""Interfaz de línea de comandos.
+
+Comandos:
+  rf extract  <binario>         -> extrae características con Ghidra (Etapa 1)
+  rf analyze  <binario>         -> filtro de analizabilidad estática (Etapa 0)
+  rf run      <extraccion.json> -> pipeline (Etapas 2-4) + métricas
+  rf full     <binario>         -> extract + run en una sola llamada
+"""
+from __future__ import annotations
+
+import json
+import sys
+import tomllib
+from pathlib import Path
+
+import typer
+from rich.console import Console
+from rich.table import Table
+
+from . import pipeline
+from .extract import ghidra_runner
+from .stages import e0_analyzability
+
+app = typer.Typer(add_completion=False, help="ransomfocus - reducción de funciones a revisar")
+console = Console()
+
+RAIZ = Path(__file__).resolve().parents[2]       # carpeta del repo
+CONFIG = RAIZ / "config" / "config.toml"
+CATALOGO = RAIZ / "config" / "catalogo.yaml"
+
+
+def _cfg() -> dict:
+    return tomllib.loads(CONFIG.read_text(encoding="utf-8"))
+
+
+def _tabla_metricas(m) -> Table:
+    t = Table(title="Métricas", show_header=True, header_style="bold")
+    t.add_column("Medida")
+    t.add_column("Valor", justify="right")
+    d = m.como_dict()
+    etiquetas = {
+        "total": "Funciones totales",
+        "conservadas": "Funciones a revisar (F_red)",
+        "ruido": "Ruido estructural eliminado",
+        "semillas": "Funciones semilla",
+        "rr": "Tasa de reducción (RR)",
+        "nrr": "Tasa de eliminación de ruido (NRR)",
+        "bloques_conservados": "Bloques básicos conservados",
+        "cobertura_comportamiento": "Cobertura de comportamiento",
+        "rfr": "Cobertura de relevantes (RFR)",
+        "rfl": "Pérdida de relevantes (RFL)",
+    }
+    for k, etiqueta in etiquetas.items():
+        v = d[k]
+        t.add_row(etiqueta, "n/d" if v is None else str(v))
+    return t
+
+
+@app.command()
+def analyze(binario: str):
+    """Etapa 0: ¿el binario admite análisis estático?"""
+    cfg = _cfg()
+    r = e0_analyzability.evaluar(
+        binario,
+        entropia_seccion_max=cfg["etapa0"]["entropia_seccion_max"],
+        imports_min=cfg["etapa0"]["imports_min"],
+    )
+    estado = "[green]ANALIZABLE[/green]" if r.analizable else "[red]NO ANALIZABLE[/red]"
+    console.print(f"{estado}  entropía_max={r.entropia_max}  imports={r.n_imports}")
+    console.print(f"  {r.motivo}")
+
+
+@app.command()
+def extract(binario: str, salida: str = ""):
+    """Etapa 1: extrae características con Ghidra headless."""
+    cfg = _cfg()
+    salida_dir = salida or (RAIZ / cfg["extraccion"]["salida"])
+    out = ghidra_runner.extraer(
+        binario,
+        ghidra_home=cfg["ghidra"]["home"],
+        salida_dir=salida_dir,
+        timeout_min=cfg["ghidra"]["timeout_min"],
+    )
+    console.print(f"[green]Extracción escrita en[/green] {out}")
+
+
+@app.command()
+def run(extraccion_json: str, mostrar_funciones: int = 15):
+    """Etapas 2-4 + métricas sobre un JSON de extracción."""
+    cfg = _cfg()
+    res = pipeline.ejecutar(
+        extraccion_json,
+        catalogo_path=CATALOGO,
+        k_descendientes=cfg["etapa4"]["k_descendientes"],
+        usar_centralidad=cfg["etapa4"]["usar_centralidad"],
+        centralidad_top=cfg["etapa4"]["centralidad_top"],
+    )
+    console.print(_tabla_metricas(res.metricas))
+    if mostrar_funciones:
+        t = Table(title="Funciones semilla (muestra)", header_style="bold")
+        t.add_column("Dirección"); t.add_column("Nombre"); t.add_column("Comportamientos")
+        for fid in list(res.semillas)[:mostrar_funciones]:
+            f = res.ext.funciones[fid]
+            t.add_row(fid, f.name, ", ".join(f.comportamientos))
+        console.print(t)
+
+
+@app.command()
+def full(binario: str):
+    """Etapa 1 + Etapas 2-4 + métricas en una sola llamada."""
+    cfg = _cfg()
+    salida_dir = RAIZ / cfg["extraccion"]["salida"]
+    out = ghidra_runner.extraer(
+        binario, ghidra_home=cfg["ghidra"]["home"],
+        salida_dir=salida_dir, timeout_min=cfg["ghidra"]["timeout_min"],
+    )
+    run(str(out))
+
+
+def main():
+    app()
+
+
+if __name__ == "__main__":
+    main()

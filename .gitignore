@@ -1,0 +1,19 @@
+# entorno virtual
+.venv/
+# cachés de Python
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+# datos: binarios de ransomware, extracciones y resultados (nunca al repo)
+data/
+!data/.gitkeep
+# muestras y artefactos pesados
+*.exe
+*.dll
+*.bin
+# salida de Ghidra
+*.gpr
+*.rep
+*.lock

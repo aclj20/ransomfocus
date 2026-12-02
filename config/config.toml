@@ -1,0 +1,23 @@
+# Configuración de la herramienta. Rutas y parámetros del entorno local.
+
+[ghidra]
+# Carpeta raíz de la instalación de Ghidra (la que contiene support/analyzeHeadless.bat).
+home = "C:/Users/Camila/Downloads/ghidra_11.4_PUBLIC_20250620/ghidra_11.4_PUBLIC"
+# Minutos máximos por binario en la extracción (0 = sin límite).
+timeout_min = 30
+
+[extraccion]
+# Carpeta donde se guardan los JSON de extracción.
+salida = "data/extracciones"
+
+[etapa0]
+# Umbrales de analizabilidad estática (provisionales; se calibran con el experimento).
+entropia_seccion_max = 7.2        # entropía por encima => posible empaquetado
+imports_min = 10                  # tabla de importación por debajo => sospechoso
+cobertura_codigo_min = 0.60       # fracción mínima del segmento de código desensamblada
+
+[etapa4]
+# Parámetros de la poda del grafo (P1-P5).
+k_descendientes = 2               # P2: profundidad de descendientes desde una semilla
+usar_centralidad = false          # P5: incluir nodos de alta centralidad (intermediación)
+centralidad_top = 0.02            # fracción superior por intermediación a conservar

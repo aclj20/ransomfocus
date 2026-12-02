@@ -1,0 +1,38 @@
+{
+ "binary": {
+  "name": "sintetico.exe",
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "format": "Portable Executable (PE)",
+  "arch": "x86:LE:64:default",
+  "image_base": "0x400000",
+  "entry_point": "0x401000",
+  "function_count": 8
+ },
+ "functions": [
+  {"id": "0x401000", "name": "FUN_00401000", "entry": "0x401000", "size": 120, "instr_count": 40, "block_count": 6, "is_thunk": false, "is_external": false, "source_type": "DEFAULT", "namespace": "", "imported_calls": [], "strings": []},
+  {"id": "0x401100", "name": "FUN_00401100", "entry": "0x401100", "size": 200, "instr_count": 70, "block_count": 10, "is_thunk": false, "is_external": false, "source_type": "DEFAULT", "namespace": "", "imported_calls": ["ADVAPI32.dll::CryptEncrypt", "ADVAPI32.dll::CryptAcquireContextW"], "strings": []},
+  {"id": "0x401200", "name": "FUN_00401200", "entry": "0x401200", "size": 150, "instr_count": 55, "block_count": 8, "is_thunk": false, "is_external": false, "source_type": "DEFAULT", "namespace": "", "imported_calls": ["KERNEL32.dll::FindFirstFileExW", "KERNEL32.dll::FindNextFile"], "strings": []},
+  {"id": "0x401300", "name": "FUN_00401300", "entry": "0x401300", "size": 90, "instr_count": 30, "block_count": 5, "is_thunk": false, "is_external": false, "source_type": "DEFAULT", "namespace": "", "imported_calls": ["KERNEL32.dll::CreateProcessW"], "strings": ["vssadmin delete shadows /all /quiet", "cmd.exe /c %s"]},
+  {"id": "0x401400", "name": "FUN_00401400", "entry": "0x401400", "size": 300, "instr_count": 120, "block_count": 14, "is_thunk": false, "is_external": false, "source_type": "DEFAULT", "namespace": "", "imported_calls": [], "strings": ["expand 32-byte k"]},
+  {"id": "0x402000", "name": "_scrt_common_main_seh", "entry": "0x402000", "size": 180, "instr_count": 60, "block_count": 9, "is_thunk": false, "is_external": false, "source_type": "ANALYSIS", "namespace": "", "imported_calls": [], "strings": []},
+  {"id": "0x402100", "name": "memcpy", "entry": "0x402100", "size": 80, "instr_count": 25, "block_count": 4, "is_thunk": false, "is_external": false, "source_type": "ANALYSIS", "namespace": "", "imported_calls": [], "strings": []},
+  {"id": "0x403000", "name": "thunk_FindFirstFileExW", "entry": "0x403000", "size": 6, "instr_count": 1, "block_count": 1, "is_thunk": true, "is_external": false, "source_type": "ANALYSIS", "namespace": "KERNEL32.dll", "imported_calls": [], "strings": []}
+ ],
+ "edges": [
+  ["0x401000", "0x401100"],
+  ["0x401000", "0x401200"],
+  ["0x401000", "0x401300"],
+  ["0x401000", "0x402000"],
+  ["0x401100", "0x401400"],
+  ["0x402000", "0x402100"]
+ ],
+ "imports": [
+  {"name": "CryptEncrypt", "library": "ADVAPI32.dll"},
+  {"name": "FindFirstFileExW", "library": "KERNEL32.dll"},
+  {"name": "CreateProcessW", "library": "KERNEL32.dll"}
+ ],
+ "strings": [
+  {"address": "0x404000", "value": "vssadmin delete shadows /all /quiet", "refs": ["0x401300"]},
+  {"address": "0x404040", "value": "expand 32-byte k", "refs": ["0x401400"]}
+ ]
+}
