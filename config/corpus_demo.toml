@@ -1,0 +1,10 @@
+# Manifiesto del corpus de evaluación.
+# Cada muestra referencia su JSON de extracción. Si tiene conjunto de referencia
+# controlado, añade su .map y los archivos fuente del autor (para fijar la verdad
+# de terreno por función fuente). Las muestras reales se agregan aquí.
+
+[[muestra]]
+nombre = "sample_tool"
+extraccion = "data/extracciones/sample_tool.json"
+map = "data/_mock/sample_tool.map"
+fuentes = ["tests/fixtures/mock/sample_tool.c"]

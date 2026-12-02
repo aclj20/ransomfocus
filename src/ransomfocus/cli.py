@@ -120,6 +120,39 @@ def run(extraccion_json: str, mostrar_funciones: int = 15, map: str = ""):
 
 
 @app.command()
+def experimento(manifest: str = "", salida: str = ""):
+    """Corre el pipeline sobre un corpus y varias configuraciones.
+
+    Produce CSV, resumen agregado por configuración y la curva
+    reducción-conservación. Sin --manifest usa config/corpus_demo.toml.
+    """
+    from .harness import experimento as exp
+
+    man = Path(manifest) if manifest else (RAIZ / "config" / "corpus_demo.toml")
+    out = Path(salida) if salida else (RAIZ / "data" / "resultados")
+    out.mkdir(parents=True, exist_ok=True)
+
+    corpus = exp.cargar_corpus(man, RAIZ)
+    df = exp.correr(corpus, catalogo_path=CATALOGO)
+    agg = exp.agregado(df)
+
+    df.to_csv(out / "experimento.csv", index=False)
+    agg.to_csv(out / "experimento_agregado.csv", index=False)
+    png = exp.curva_png(agg, out / "curva_reduccion_conservacion.png")
+
+    t = Table(title="Resumen por configuración (media)", header_style="bold")
+    for c in agg.columns:
+        t.add_column(c, justify="left" if c == "config" else "right")
+    for _, r in agg.iterrows():
+        t.add_row(*[r["config"] if c == "config" else f"{r[c]:.4f}"
+                    for c in agg.columns])
+    console.print(t)
+    console.print(f"[green]CSV:[/green] {out / 'experimento.csv'}")
+    if png:
+        console.print(f"[green]Curva:[/green] {png}")
+
+
+@app.command()
 def full(binario: str):
     """Etapa 1 + Etapas 2-4 + métricas en una sola llamada."""
     cfg = _cfg()

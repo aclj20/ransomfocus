@@ -12,10 +12,33 @@ código fuente y no de las señales que usa el método (no hay circularidad).
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 _HEX = set("0123456789abcdefABCDEF")
+
+# palabras que parecen llamadas pero no son definiciones de función
+_NO_FUNC = {"if", "for", "while", "switch", "return", "sizeof", "do", "else"}
+# definición de función en C: al inicio de línea, tipo + nombre + '(' sin ';'
+_DEF_RE = re.compile(r"^[A-Za-z_][\w \t\*]*?\b([A-Za-z_]\w*)\s*\([^;{]*\)\s*\{?\s*$",
+                     re.MULTILINE)
+
+
+def nombres_funciones_fuente(paths: list[str | Path]) -> set[str]:
+    """Extrae los nombres de las funciones definidas en los archivos fuente.
+
+    Son la verdad de terreno de funciones relevantes del conjunto controlado:
+    el código que escribió el autor, no el que incrusta el compilador.
+    """
+    nombres: set[str] = set()
+    for p in paths:
+        texto = Path(p).read_text(encoding="utf-8", errors="ignore")
+        for m in _DEF_RE.finditer(texto):
+            n = m.group(1)
+            if n not in _NO_FUNC:
+                nombres.add(n)
+    return nombres
 
 
 def _es_hex16(t: str) -> bool:
@@ -36,11 +59,18 @@ class Etiquetas:
 def parsear_map(
     map_path: str | Path,
     objeto_autor: str = "sample_tool.obj",
+    nombres_autor: set[str] | None = None,
 ) -> Etiquetas:
     """Lee el .map y clasifica cada función como relevante o ruido.
 
     *objeto_autor* es el nombre del .obj del código del autor (lo que en un caso
     real sería el objeto compilado desde la fuente filtrada de la familia).
+
+    Si se entrega *nombres_autor* (por ejemplo, extraído del código fuente con
+    nombres_funciones_fuente), una función solo se cuenta como relevante si
+    además su símbolo está en ese conjunto. Así se excluye el código del CRT que
+    el compilador incrusta en el objeto del autor, y la verdad de terreno queda
+    definida por función fuente, no por archivo objeto.
     """
     et = Etiquetas(objeto_autor=objeto_autor)
     texto = Path(map_path).read_text(encoding="utf-8", errors="ignore")
@@ -66,7 +96,11 @@ def parsear_map(
         addr = int(toks[rva_idx], 16)
         fid = "0x%x" % addr
 
-        if objeto == objeto_autor:
+        es_autor = objeto == objeto_autor
+        if nombres_autor is not None:
+            es_autor = es_autor and (simbolo in nombres_autor)
+
+        if es_autor:
             et.relevantes.add(fid)
             et.ruido.discard(fid)
             et.nombres[fid] = simbolo
