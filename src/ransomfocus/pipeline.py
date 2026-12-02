@@ -29,6 +29,7 @@ def ejecutar(
     usar_centralidad: bool = False,
     centralidad_top: float = 0.02,
     relevantes_verdaderas: set[str] | None = None,
+    ruido_verdadero: set[str] | None = None,
 ) -> Resultado:
     ext = Extraccion.desde_json(extraccion_json)
     catalogo = e3_seeds.Catalogo.cargar(catalogo_path)
@@ -45,5 +46,6 @@ def ejecutar(
         ext, ruido, semillas, conservadas,
         comportamientos_catalogo=catalogo.ids_comportamientos(),
         relevantes_verdaderas=relevantes_verdaderas,
+        ruido_verdadero=ruido_verdadero,
     )
     return Resultado(ext, ruido, semillas, conservadas, metricas)

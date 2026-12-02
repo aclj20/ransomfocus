@@ -45,10 +45,13 @@ def _tabla_metricas(m) -> Table:
         "semillas": "Funciones semilla",
         "rr": "Tasa de reducción (RR)",
         "nrr": "Tasa de eliminación de ruido (NRR)",
+        "nrr_real": "NRR real (vs verdad de terreno)",
         "bloques_conservados": "Bloques básicos conservados",
         "cobertura_comportamiento": "Cobertura de comportamiento",
         "rfr": "Cobertura de relevantes (RFR)",
         "rfl": "Pérdida de relevantes (RFL)",
+        "relevantes_totales": "Relevantes (verdad de terreno)",
+        "relevantes_recuperadas": "Relevantes recuperadas por Ghidra",
     }
     for k, etiqueta in etiquetas.items():
         v = d[k]
@@ -85,15 +88,26 @@ def extract(binario: str, salida: str = ""):
 
 
 @app.command()
-def run(extraccion_json: str, mostrar_funciones: int = 15):
-    """Etapas 2-4 + métricas sobre un JSON de extracción."""
+def run(extraccion_json: str, mostrar_funciones: int = 15, map: str = ""):
+    """Etapas 2-4 + métricas sobre un JSON de extracción.
+
+    Con --map <archivo.map> usa la verdad de terreno del conjunto controlado
+    (código fuente compilado) para calcular RFR, RFL y NRR real.
+    """
     cfg = _cfg()
+    relevantes = ruido = None
+    if map:
+        from .refset import controlado
+        et = controlado.parsear_map(map)
+        relevantes, ruido = et.relevantes, et.ruido
     res = pipeline.ejecutar(
         extraccion_json,
         catalogo_path=CATALOGO,
         k_descendientes=cfg["etapa4"]["k_descendientes"],
         usar_centralidad=cfg["etapa4"]["usar_centralidad"],
         centralidad_top=cfg["etapa4"]["centralidad_top"],
+        relevantes_verdaderas=relevantes,
+        ruido_verdadero=ruido,
     )
     console.print(_tabla_metricas(res.metricas))
     if mostrar_funciones:

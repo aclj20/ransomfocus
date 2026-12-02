@@ -24,6 +24,9 @@ class Metricas:
     cobertura_comportamiento: float  # fracción de comportamientos con semilla conservada
     rfr: float | None = None       # cobertura de funciones relevantes (requiere R)
     rfl: float | None = None       # pérdida de funciones relevantes (requiere R)
+    relevantes_totales: int | None = None     # |R| en la verdad de terreno
+    relevantes_recuperadas: int | None = None  # |R| recuperadas por Ghidra
+    nrr_real: float | None = None  # ruido verdadero eliminado / ruido verdadero
 
     def como_dict(self) -> dict:
         return asdict(self)
@@ -36,6 +39,7 @@ def calcular(
     conservadas: set[str],
     comportamientos_catalogo: set[str],
     relevantes_verdaderas: set[str] | None = None,
+    ruido_verdadero: set[str] | None = None,
 ) -> Metricas:
     total = ext.total_funciones()
     n_cons = len(conservadas)
@@ -60,11 +64,23 @@ def calcular(
     )
 
     rfr = rfl = None
+    rel_tot = rel_rec = None
+    presentes = set(ext.funciones)
     if relevantes_verdaderas:
-        R = set(relevantes_verdaderas)
-        inter = len(conservadas & R)
-        rfr = inter / len(R)
-        rfl = 1.0 - rfr
+        R_all = set(relevantes_verdaderas)
+        R = R_all & presentes            # solo las que Ghidra recuperó
+        rel_tot = len(R_all)
+        rel_rec = len(R)
+        if R:
+            rfr = len(conservadas & R) / len(R)
+            rfl = 1.0 - rfr
+
+    nrr_real = None
+    if ruido_verdadero:
+        N = set(ruido_verdadero) & presentes
+        if N:
+            eliminado = len(N - conservadas)
+            nrr_real = eliminado / len(N)
 
     return Metricas(
         total=total,
@@ -77,4 +93,7 @@ def calcular(
         cobertura_comportamiento=round(cobertura, 4),
         rfr=round(rfr, 4) if rfr is not None else None,
         rfl=round(rfl, 4) if rfl is not None else None,
+        relevantes_totales=rel_tot,
+        relevantes_recuperadas=rel_rec,
+        nrr_real=round(nrr_real, 4) if nrr_real is not None else None,
     )
