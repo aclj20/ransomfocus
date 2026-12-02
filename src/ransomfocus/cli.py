@@ -153,6 +153,14 @@ def experimento(manifest: str = "", salida: str = ""):
 
 
 @app.command()
+def gui(port: int = 8000, host: str = "127.0.0.1"):
+    """Lanza la interfaz web (grafo interactivo + métricas)."""
+    from .gui.server import lanzar
+    console.print(f"[green]GUI en[/green] http://{host}:{port}  (Ctrl+C para salir)")
+    lanzar(host=host, port=port)
+
+
+@app.command()
 def full(binario: str):
     """Etapa 1 + Etapas 2-4 + métricas en una sola llamada."""
     cfg = _cfg()

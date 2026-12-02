@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ransomfocus</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://unpkg.com/cytoscape@3.30.2/dist/cytoscape.min.js"></script>
+</head>
+<body>
+  <header>
+    <h1>ransomfocus</h1>
+    <div class="controls">
+      <label>Muestra
+        <select id="sample"></select>
+      </label>
+      <label>Contexto k
+        <input type="range" id="k" min="0" max="3" value="1">
+        <span id="kval">1</span>
+      </label>
+      <label class="chk"><input type="checkbox" id="centralidad"> centralidad</label>
+      <label class="chk"><input type="checkbox" id="ruido"> mostrar benignos</label>
+      <button id="run">Analizar</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="grafo-wrap">
+      <div id="cy"></div>
+      <div class="leyenda">
+        <span><i class="dot" style="background:#d7263d"></i> malicioso (semilla)</span>
+        <span><i class="dot" style="background:#f4a71d"></i> incierto (contexto)</span>
+        <span><i class="dot" style="background:#2a9d8f"></i> benigno (ruido)</span>
+      </div>
+    </section>
+
+    <aside id="panel">
+      <div id="metricas"></div>
+      <div id="detalle" class="detalle oculto"></div>
+      <h3>Funciones a revisar</h3>
+      <ul id="revision"></ul>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
