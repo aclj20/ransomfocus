@@ -25,6 +25,10 @@ dev = ["pytest>=8.0"]
 [project.scripts]
 rf = "ransomfocus.cli:main"
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

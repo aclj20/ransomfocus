@@ -1,11 +1,6 @@
-# Catálogo de comportamientos del ransomware (Etapa 3).
-# Transcrito del Apéndice A del informe. Cada señal permite localizar funciones
-# semilla: cadenas de texto, interfaces del sistema, constantes criptográficas e
-# indicadores de resolución dinámica. Editar aquí ajusta el método sin tocar el
-# código.
+
 version: 1
 
-# ---- Señales por cadenas de texto (Apéndice A.1) ----
 cadenas:
   - id: borrado_instantaneas
     tecnica: T1490
@@ -42,7 +37,6 @@ cadenas:
       - "cmd.exe /c"
       - "powershell"
 
-# ---- Señales por interfaces importadas (Apéndice A.3) ----
 interfaces:
   - id: descubrimiento_archivos
     tecnica: T1083
@@ -91,28 +85,23 @@ interfaces:
     apis: [IsDebuggerPresent, CheckRemoteDebuggerPresent, GetTickCount,
            GetTickCount64, NtQueryInformationProcess, GetSystemInfo]
 
-# ---- Constantes criptográficas (Apéndice A.2) ----
-# Marcadores que, si aparecen entre las cadenas/constantes de una función, la
-# señalan como criptográfica. Las tablas completas de AES/SHA se detectan por el
-# módulo de constantes; aquí van los marcadores textuales inequívocos.
 constantes_cripto:
   - id: chacha_salsa
     primitiva: ChaCha20/Salsa20
     marcadores: ["expand 32-byte k", "expand 16-byte k"]
   - id: curve25519
     primitiva: Curve25519/X25519
-    marcadores: []   # primo de campo 2^255-19; se detecta por constante numérica
+    marcadores: []
   - id: aes
     primitiva: AES
-    marcadores: []   # S-box; se detecta por tabla de sustitución
+    marcadores: []
   - id: sha256
     primitiva: SHA-256
-    marcadores: []   # constantes de inicialización
+    marcadores: []
   - id: device_io_aleatoriedad
     primitiva: Aleatoriedad del núcleo
-    marcadores: []   # código de control 0x390008 en DeviceIoControl
+    marcadores: []
 
-# ---- Resolución dinámica de interfaces (Apéndice A.4) ----
 resolucion_dinamica:
   - id: carga_diferida
     indicador: Interfaces de carga diferida

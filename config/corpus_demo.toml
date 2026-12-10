@@ -1,7 +1,3 @@
-# Manifiesto del corpus de evaluación.
-# Cada muestra referencia su JSON de extracción. Si tiene conjunto de referencia
-# controlado, añade su .map y los archivos fuente del autor (para fijar la verdad
-# de terreno por función fuente). Las muestras reales se agregan aquí.
 
 [[muestra]]
 nombre = "sample_tool"
