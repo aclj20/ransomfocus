@@ -12,21 +12,59 @@ from dataclasses import asdict, dataclass
 from ..model import Extraccion
 
 
+def _fragmentacion_grafo(ext: Extraccion) -> float:
+    """Fracción de funciones que no son alcanzables desde un punto de entrada
+    siguiendo las aristas de llamada recuperadas (funciones «huérfanas»).
+
+    Mide la calidad del grafo: como la herramienta no recupera las aristas de las
+    llamadas indirectas ni virtuales, un grafo muy fragmentado hace que los
+    criterios de poda basados en alcanzabilidad fallen sin emitir señal de error.
+    """
+    funcs = set(ext.funciones)
+    if not funcs:
+        return 0.0
+    ady: dict[str, list[str]] = {}
+    con_llamador: set[str] = set()
+    for a, b in ext.edges:
+        if a in funcs and b in funcs:
+            ady.setdefault(a, []).append(b)
+            con_llamador.add(b)
+    entry = ext.binario.entry_point
+    if entry in funcs:
+        raices = [entry]
+    else:
+        raices = [f for f in funcs if f not in con_llamador]
+    alcanzables: set[str] = set()
+    pila = list(raices)
+    while pila:
+        n = pila.pop()
+        if n in alcanzables:
+            continue
+        alcanzables.add(n)
+        for s in ady.get(n, ()):
+            if s not in alcanzables:
+                pila.append(s)
+    return (len(funcs) - len(alcanzables)) / len(funcs)
+
+
 @dataclass
 class Metricas:
-    total: int                     # funciones totales del binario
-    conservadas: int               # |F_red|: funciones a revisar
-    ruido: int                     # funciones marcadas como ruido (Etapa 2)
-    semillas: int                  # funciones semilla (Etapa 3)
-    rr: float                      # tasa de reducción = 1 - |F_red|/|total|
-    nrr: float                     # tasa de eliminación de ruido = |ruido|/|total|
-    bloques_conservados: int       # suma de bloques básicos en F_red
-    cobertura_comportamiento: float  # fracción de comportamientos con semilla conservada
-    rfr: float | None = None       # cobertura de funciones relevantes (requiere R)
-    rfl: float | None = None       # pérdida de funciones relevantes (requiere R)
-    relevantes_totales: int | None = None     # |R| en la verdad de terreno
-    relevantes_recuperadas: int | None = None  # |R| recuperadas por Ghidra
-    nrr_real: float | None = None  # ruido verdadero eliminado / ruido verdadero
+    total: int
+    conservadas: int
+    ruido: int
+    semillas: int
+    rr: float
+    nrr: float
+    bloques_conservados: int
+    cobertura_comportamiento: float
+    fragmentacion_grafo: float = 0.0
+    rfr: float | None = None
+    rfl: float | None = None
+    relevantes_totales: int | None = None
+    relevantes_recuperadas: int | None = None
+    nrr_real: float | None = None
+    analizable: bool = True
+    motivo_analizabilidad: str = ""
 
     def como_dict(self) -> dict:
         return asdict(self)
@@ -53,7 +91,6 @@ def calcular(
         if f in ext.funciones
     )
 
-    # comportamientos efectivamente representados entre las funciones conservadas
     comp_presentes: set[str] = set()
     for f in conservadas:
         if f in ext.funciones:
@@ -68,7 +105,7 @@ def calcular(
     presentes = set(ext.funciones)
     if relevantes_verdaderas:
         R_all = set(relevantes_verdaderas)
-        R = R_all & presentes            # solo las que Ghidra recuperó
+        R = R_all & presentes
         rel_tot = len(R_all)
         rel_rec = len(R)
         if R:
@@ -91,6 +128,7 @@ def calcular(
         nrr=round(nrr, 4),
         bloques_conservados=bloques,
         cobertura_comportamiento=round(cobertura, 4),
+        fragmentacion_grafo=round(_fragmentacion_grafo(ext), 4),
         rfr=round(rfr, 4) if rfr is not None else None,
         rfl=round(rfl, 4) if rfl is not None else None,
         relevantes_totales=rel_tot,

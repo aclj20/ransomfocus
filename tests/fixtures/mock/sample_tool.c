@@ -1,23 +1,8 @@
-/* sample_tool.c  -  programa de prueba BENIGNO para validar la maquinaria de
- * medición (conjunto de referencia controlado).
- *
- * NO es malware. Es un indexador de archivos: recorre una carpeta, lee cada
- * archivo y calcula un hash, lee un valor de configuración del registro y
- * escribe un índice. Usa a propósito las mismas CATEGORÍAS de API que el
- * catálogo de comportamientos (descubrimiento de archivos, lectura de archivos,
- * contexto criptográfico, acceso al registro) para que el detector de semillas
- * tenga algo que encontrar. Las funciones que aquí se definen son la "verdad de
- * terreno" de funciones relevantes; el código de librería enlazado es el ruido.
- *
- * Compilar con MSVC generando el .map:
- *   cl /nologo /Od /Zi /Gy sample_tool.c /link /MAP:sample_tool.map advapi32.lib
- */
 
 #include <windows.h>
 #include <wincrypt.h>
 #include <stdio.h>
 
-/* Convierte un buffer a texto hexadecimal. */
 void to_hex(const unsigned char *buf, int n, char *out)
 {
     int i;
@@ -26,7 +11,6 @@ void to_hex(const unsigned char *buf, int n, char *out)
     out[n * 2] = 0;
 }
 
-/* Calcula el hash SHA-256 de un archivo ya abierto (categoría: cripto). */
 int hash_file(HANDLE h, char *hex_out)
 {
     HCRYPTPROV prov = 0;
@@ -52,8 +36,6 @@ int hash_file(HANDLE h, char *hex_out)
     return ok;
 }
 
-/* Abre un archivo de solo lectura y lo pasa al hasher (categoría: operaciones
- * sobre archivos). */
 int process_file(const wchar_t *ruta, char *hex_out)
 {
     HANDLE h;
@@ -67,7 +49,6 @@ int process_file(const wchar_t *ruta, char *hex_out)
     return ok;
 }
 
-/* Lee un valor de configuración del registro (categoría: registro). */
 int read_config_registry(wchar_t *dest, DWORD dest_bytes)
 {
     HKEY k;
@@ -83,15 +64,12 @@ int read_config_registry(wchar_t *dest, DWORD dest_bytes)
     return r == ERROR_SUCCESS;
 }
 
-/* Escribe la línea de índice de un archivo. */
 void write_index(FILE *idx, const wchar_t *ruta, const char *hex)
 {
     fwprintf(idx, L"%s\t", ruta);
     fprintf(idx, "%s\n", hex);
 }
 
-/* Recorre una carpeta y procesa cada archivo (categoría: descubrimiento de
- * archivos). */
 int scan_directory(const wchar_t *carpeta, FILE *idx)
 {
     WIN32_FIND_DATAW fd;

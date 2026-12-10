@@ -10,7 +10,23 @@
  },
  "functions": [
   {"id": "0x401000", "name": "FUN_00401000", "entry": "0x401000", "size": 120, "instr_count": 40, "block_count": 6, "is_thunk": false, "is_external": false, "source_type": "DEFAULT", "namespace": "", "imported_calls": [], "strings": []},
-  {"id": "0x401100", "name": "FUN_00401100", "entry": "0x401100", "size": 200, "instr_count": 70, "block_count": 10, "is_thunk": false, "is_external": false, "source_type": "DEFAULT", "namespace": "", "imported_calls": ["ADVAPI32.dll::CryptEncrypt", "ADVAPI32.dll::CryptAcquireContextW"], "strings": []},
+  {"id": "0x401100", "name": "FUN_00401100", "entry": "0x401100", "size": 200, "instr_count": 70, "block_count": 10, "is_thunk": false, "is_external": false, "source_type": "DEFAULT", "namespace": "", "imported_calls": ["ADVAPI32.dll::CryptEncrypt", "ADVAPI32.dll::CryptAcquireContextW"], "strings": [],
+   "bloques": [
+    {"id": "0x401100", "instr": [
+      {"a": "0x401100", "t": "PUSH RBP"},
+      {"a": "0x401101", "t": "TEST RCX,RCX"},
+      {"a": "0x401104", "t": "JZ 0x401140"}],
+     "flows": [{"to": "0x401140", "type": "CONDITIONAL_JUMP"}, {"to": "0x401106", "type": "FALL_THROUGH"}]},
+    {"id": "0x401106", "instr": [
+      {"a": "0x401106", "t": "LEA RDX,[RSP+0x20]"},
+      {"a": "0x40110b", "t": "CALL CryptEncrypt", "call": "ADVAPI32.dll::CryptEncrypt"},
+      {"a": "0x401110", "t": "JMP 0x401140"}],
+     "flows": [{"to": "0x401140", "type": "UNCONDITIONAL_JUMP"}]},
+    {"id": "0x401140", "instr": [
+      {"a": "0x401140", "t": "POP RBP"},
+      {"a": "0x401141", "t": "RET"}],
+     "flows": []}
+   ]},
   {"id": "0x401200", "name": "FUN_00401200", "entry": "0x401200", "size": 150, "instr_count": 55, "block_count": 8, "is_thunk": false, "is_external": false, "source_type": "DEFAULT", "namespace": "", "imported_calls": ["KERNEL32.dll::FindFirstFileExW", "KERNEL32.dll::FindNextFile"], "strings": []},
   {"id": "0x401300", "name": "FUN_00401300", "entry": "0x401300", "size": 90, "instr_count": 30, "block_count": 5, "is_thunk": false, "is_external": false, "source_type": "DEFAULT", "namespace": "", "imported_calls": ["KERNEL32.dll::CreateProcessW"], "strings": ["vssadmin delete shadows /all /quiet", "cmd.exe /c %s"]},
   {"id": "0x401400", "name": "FUN_00401400", "entry": "0x401400", "size": 300, "instr_count": 120, "block_count": 14, "is_thunk": false, "is_external": false, "source_type": "DEFAULT", "namespace": "", "imported_calls": [], "strings": ["expand 32-byte k"]},

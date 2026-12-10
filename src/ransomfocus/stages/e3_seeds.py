@@ -20,7 +20,6 @@ class Catalogo:
         self.interfaces = data.get("interfaces", [])
         self.constantes = data.get("constantes_cripto", [])
         self.resolucion = data.get("resolucion_dinamica", [])
-        # índice api (minúscula) -> id de comportamiento
         self._api_idx: dict[str, str] = {}
         for grupo in self.interfaces:
             for api in grupo.get("apis", []):
@@ -43,7 +42,6 @@ class Catalogo:
 
 
 def _api_simple(entrada: str) -> str:
-    # "KERNEL32.dll::CreateFileW" -> "createfilew"
     return entrada.split("::")[-1].strip().lower()
 
 
@@ -54,7 +52,6 @@ def detectar(ext: Extraccion, catalogo: Catalogo) -> set[str]:
         hits: list[str] = []
         motivos: list[str] = []
 
-        # --- interfaces importadas ---
         apis = {_api_simple(a) for a in f.imported_calls}
         for api in apis:
             comp = catalogo._api_idx.get(api)
@@ -66,7 +63,6 @@ def detectar(ext: Extraccion, catalogo: Catalogo) -> set[str]:
                 hits.append(dyn)
                 motivos.append("resolución dinámica: " + api)
 
-        # --- cadenas de texto ---
         texto = " \n ".join(f.strings).lower()
         for grupo in catalogo.cadenas:
             for patron in grupo.get("patrones", []):
@@ -75,7 +71,6 @@ def detectar(ext: Extraccion, catalogo: Catalogo) -> set[str]:
                     motivos.append("cadena «%s»" % patron)
                     break
 
-        # --- constantes criptográficas (marcadores textuales) ---
         for grupo in catalogo.constantes:
             for marc in grupo.get("marcadores", []):
                 if marc.lower() in texto:

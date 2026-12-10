@@ -1,18 +1,3 @@
-# -*- coding: utf-8 -*-
-# Guion de extraccion para Ghidra en modo no interactivo (Etapa 1).
-#
-# Se ejecuta como -postScript bajo analyzeHeadless. Exporta a un archivo JSON
-# las funciones, el grafo de llamadas, los simbolos importados y las cadenas
-# del binario analizado. El resto del metodo (Etapas 0, 2, 3, 4 y las metricas)
-# opera sobre este JSON desde Python, sin volver a tocar el binario.
-#
-# IMPORTANTE: es un guion Jython 2.7 (lo ejecuta la JVM de Ghidra). No usar
-# sintaxis exclusiva de Python 3 (f-strings, etc.).
-#
-# Uso (lo arma extract/ghidra_runner.py):
-#   analyzeHeadless <proj_dir> <proj> -import <binario> \
-#       -scriptPath <dir_de_este_guion> -postScript export_features.py <salida.json> \
-#       -deleteProject -noanalysis? (se deja el analisis por defecto activado)
 
 import json
 import codecs
@@ -40,7 +25,6 @@ def main():
     fm = prog.getFunctionManager()
     bbm = BasicBlockModel(prog)
 
-    # ---- metadatos del binario ----
     exec_fmt = prog.getExecutableFormat()
     lang = prog.getLanguage().getLanguageID().getIdAsString()
     info = {
@@ -51,15 +35,13 @@ def main():
         "image_base": hx(prog.getImageBase()),
         "entry_point": None,
     }
-    # punto de entrada (primer simbolo de entrada externo)
     st = prog.getSymbolTable()
     ext_entries = st.getExternalEntryPointIterator()
     if ext_entries.hasNext():
         info["entry_point"] = hx(ext_entries.next())
 
-    # ---- indice de cadenas definidas (direccion -> valor) y quien las referencia ----
-    strings_by_addr = {}       # addr_str -> value
-    string_refs = {}           # addr_str -> set(from_addr_str)
+    strings_by_addr = {}
+    string_refs = {}
     data_it = listing.getDefinedData(True)
     while data_it.hasNext():
         d = data_it.next()
@@ -85,7 +67,6 @@ def main():
         string_refs[a] = froms
 
     def func_at(addr_str):
-        # devuelve la funcion que contiene una direccion (en hex "0x..")
         try:
             a = prog.getAddressFactory().getAddress(addr_str[2:])
             f = fm.getFunctionContaining(a)
@@ -95,7 +76,79 @@ def main():
             pass
         return None
 
-    # cadenas por funcion
+    def resolver_llamada(ins):
+        try:
+            if not ins.getFlowType().isCall():
+                return None
+        except:
+            return None
+        for r in ins.getReferencesFrom():
+            try:
+                if not r.getReferenceType().isCall():
+                    continue
+            except:
+                continue
+            to = r.getToAddress()
+            fn = fm.getFunctionAt(to)
+            if fn is not None:
+                real = fn
+                if fn.isThunk():
+                    th = fn.getThunkedFunction(True)
+                    if th is not None:
+                        real = th
+                if real.isExternal():
+                    lib = real.getParentNamespace().getName() if real.getParentNamespace() is not None else "?"
+                    return lib + "::" + real.getName()
+                return real.getName()
+            sym = st.getPrimarySymbol(to)
+            if sym is not None:
+                return sym.getName()
+        return None
+
+    def bloques_de(body):
+        starts = set()
+        cbs = []
+        try:
+            blk_it = bbm.getCodeBlocksContaining(body, monitor)
+            while blk_it.hasNext():
+                cb = blk_it.next()
+                cbs.append(cb)
+                starts.add(hx(cb.getFirstStartAddress()))
+        except:
+            return []
+        bloques = []
+        for cb in cbs:
+            bstart = hx(cb.getFirstStartAddress())
+            instrs = []
+            iit = listing.getInstructions(cb, True)
+            while iit.hasNext():
+                ins = iit.next()
+                item = {"a": hx(ins.getAddress()), "t": ins.toString()}
+                tgt = resolver_llamada(ins)
+                if tgt:
+                    item["call"] = tgt
+                instrs.append(item)
+            flows = []
+            try:
+                dit = cb.getDestinations(monitor)
+                while dit.hasNext():
+                    dref = dit.next()
+                    ft = dref.getFlowType()
+                    if ft is not None and ft.isCall():
+                        continue
+                    db = dref.getDestinationBlock()
+                    if db is None:
+                        continue
+                    dstart = hx(db.getFirstStartAddress())
+                    if dstart not in starts:
+                        continue
+                    flows.append({"to": dstart, "type": ft.toString() if ft is not None else "?"})
+            except:
+                pass
+            bloques.append({"id": bstart, "instr": instrs, "flows": flows})
+        bloques.sort(key=lambda b: b["id"])
+        return bloques
+
     strings_per_func = {}
     for saddr, froms in string_refs.items():
         sval = strings_by_addr.get(saddr)
@@ -105,7 +158,6 @@ def main():
                 continue
             strings_per_func.setdefault(owner, set()).add(sval)
 
-    # ---- funciones, grafo y llamadas a importaciones ----
     functions = []
     edges = []
     fit = fm.getFunctions(True)
@@ -114,21 +166,11 @@ def main():
         try:
             entry = hx(f.getEntryPoint())
             body = f.getBody()
-            # conteo de instrucciones
+            bloques = bloques_de(body)
+            bcount = len(bloques)
             icount = 0
-            insns = listing.getInstructions(body, True)
-            while insns.hasNext():
-                insns.next()
-                icount += 1
-            # conteo de bloques basicos
-            bcount = 0
-            try:
-                blocks = bbm.getCodeBlocksContaining(body, monitor)
-                while blocks.hasNext():
-                    blocks.next()
-                    bcount += 1
-            except:
-                bcount = -1
+            for b in bloques:
+                icount += len(b["instr"])
 
             sym = f.getSymbol()
             source = sym.getSource().toString() if sym is not None else "UNKNOWN"
@@ -164,11 +206,11 @@ def main():
                 "namespace": ns,
                 "imported_calls": sorted(set(imported_calls)),
                 "strings": sorted(strings_per_func.get(entry, set())),
+                "bloques": bloques,
             })
-        except Exception, e:  # noqa (sintaxis Jython 2.7)
+        except Exception, e:
             print("export_features: error en funcion " + str(e))
 
-    # ---- importaciones (tabla de simbolos externos) ----
     imports = []
     ext_mgr = prog.getExternalManager()
     for lib_name in ext_mgr.getExternalLibraryNames():
@@ -177,7 +219,6 @@ def main():
             loc = loc_it.next()
             imports.append({"name": loc.getLabel(), "library": lib_name})
 
-    # ---- cadenas globales ----
     strings = []
     for a, v in strings_by_addr.items():
         strings.append({

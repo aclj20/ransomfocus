@@ -17,34 +17,34 @@ import networkx as nx
 class Categoria(str, Enum):
     """Clasificación de una función según el método."""
 
-    DESCONOCIDA = "desconocida"      # aún sin clasificar
-    LIBRERIA = "libreria"            # Etapa 2: ruido estructural
-    RUNTIME = "runtime"              # Etapa 2: entorno de ejecución del lenguaje
-    COMPILADOR = "compilador"        # Etapa 2: código generado por el compilador
-    THUNK = "thunk"                  # Etapa 2: thunk / salto a importación
-    SEMILLA = "semilla"              # Etapa 3: función semilla
-    RELEVANTE = "relevante"          # Etapa 4: conservada por la poda
-    RUIDO = "ruido"                  # descartada (sinónimo operativo de no relevante)
+    DESCONOCIDA = "desconocida"
+    LIBRERIA = "libreria"
+    RUNTIME = "runtime"
+    COMPILADOR = "compilador"
+    THUNK = "thunk"
+    SEMILLA = "semilla"
+    RELEVANTE = "relevante"
+    RUIDO = "ruido"
 
 
 @dataclass
 class Funcion:
-    id: str                          # dirección de entrada, "0x...."
+    id: str
     name: str
     entry: str
-    size: int                        # tamaño del cuerpo en bytes
+    size: int
     instr_count: int
     block_count: int
     is_thunk: bool = False
     is_external: bool = False
-    source_type: str = "DEFAULT"     # DEFAULT / ANALYSIS / IMPORTED / USER_DEFINED
+    source_type: str = "DEFAULT"
     namespace: str = ""
-    imported_calls: list[str] = field(default_factory=list)   # "LIB::API"
+    imported_calls: list[str] = field(default_factory=list)
     strings: list[str] = field(default_factory=list)
-    # campos que rellenan las etapas:
+    bloques: list[dict] = field(default_factory=list)
     categoria: Categoria = Categoria.DESCONOCIDA
-    comportamientos: list[str] = field(default_factory=list)  # ids del catálogo
-    motivo: str = ""                 # trazabilidad: por qué se marcó así
+    comportamientos: list[str] = field(default_factory=list)
+    motivo: str = ""
 
     @property
     def nombrada(self) -> bool:
@@ -66,12 +66,11 @@ class Binario:
 @dataclass
 class Extraccion:
     binario: Binario
-    funciones: dict[str, Funcion]            # id -> Funcion
-    edges: list[tuple[str, str]]             # (caller_id, callee_id) internos
+    funciones: dict[str, Funcion]
+    edges: list[tuple[str, str]]
     imports: list[dict]
     strings: list[dict]
 
-    # ---------- carga ----------
     @classmethod
     def desde_json(cls, path: str | Path) -> "Extraccion":
         data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -100,6 +99,7 @@ class Extraccion:
                 namespace=fd.get("namespace", ""),
                 imported_calls=fd.get("imported_calls", []),
                 strings=fd.get("strings", []),
+                bloques=fd.get("bloques", []),
             )
         edges = [(e[0], e[1]) for e in data.get("edges", [])]
         return cls(
@@ -110,7 +110,6 @@ class Extraccion:
             strings=data.get("strings", []),
         )
 
-    # ---------- grafo ----------
     def grafo(self) -> nx.DiGraph:
         """Grafo de llamadas dirigido: arista caller -> callee."""
         g = nx.DiGraph()

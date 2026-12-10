@@ -44,32 +44,30 @@ def podar(
 ) -> set[str]:
     """Devuelve el conjunto de funciones conservadas (las que se deben revisar)."""
     g = ext.grafo()
-    # Etapa 2: quitar el ruido estructural del grafo.
     g.remove_nodes_from([n for n in ruido if n in g])
 
     semillas_g = {s for s in semillas if s in g}
-    conservadas: set[str] = set(semillas_g)   # P4
+    conservadas: set[str] = set(semillas_g)
 
     entry = ext.binario.entry_point if ext.binario.entry_point in g else None
 
     for s in semillas_g:
-        conservadas |= nx.ancestors(g, s)                       # P1
-        conservadas |= _descendientes_hasta(g, s, k_descendientes)  # P2
-        if entry is not None:                                   # P3
+        conservadas |= nx.ancestors(g, s)
+        conservadas |= _descendientes_hasta(g, s, k_descendientes)
+        if entry is not None:
             try:
                 conservadas |= set(nx.shortest_path(g, entry, s))
             except nx.NetworkXNoPath:
                 pass
 
-    if usar_centralidad and g.number_of_nodes() > 0:            # P5
+    if usar_centralidad and g.number_of_nodes() > 0:
         bc = nx.betweenness_centrality(g)
         orden = sorted(bc, key=bc.get, reverse=True)
         corte = max(1, int(len(orden) * centralidad_top))
         conservadas |= set(orden[:corte])
 
-    conservadas &= set(g.nodes)   # nunca conservar ruido
+    conservadas &= set(g.nodes)
 
-    # anotar categoría para trazabilidad
     for fid in conservadas:
         f = ext.funciones[fid]
         if f.categoria != Categoria.SEMILLA:

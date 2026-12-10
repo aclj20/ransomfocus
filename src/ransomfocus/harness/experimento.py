@@ -30,14 +30,17 @@ class Config:
     k_descendientes: int
     usar_centralidad: bool = False
     centralidad_top: float = 0.02
+    detector_libreria: str = "ghidra"
+    bsim_umbral_sim: float = 0.7
+    bsim_umbral_sig: float = 0.0
 
 
-# Puntos de operación: de más agresivo (poca poda de contexto) a más conservador.
 CONFIGS_POR_DEFECTO = [
-    Config("E0 contexto mínimo", k_descendientes=0),
-    Config("E1 contexto k=1", k_descendientes=1),
-    Config("E2 contexto k=2", k_descendientes=2),
-    Config("E3 k=2 + centralidad", k_descendientes=2, usar_centralidad=True),
+    Config("E3 clausura k=0", k_descendientes=0),
+    Config("E3 clausura k=1", k_descendientes=1),
+    Config("E3 clausura k=2", k_descendientes=2),
+    Config("E3 clausura k=3", k_descendientes=3),
+    Config("E3 clausura k=2 + P5", k_descendientes=2, usar_centralidad=True),
 ]
 
 
@@ -50,11 +53,18 @@ def cargar_corpus(manifest: str | Path, raiz: Path) -> list[dict]:
             "extraccion": raiz / m["extraccion"],
             "relevantes": None,
             "ruido": None,
+            "bsim_json": raiz / m["bsim"] if "bsim" in m else None,
         }
         if "map" in m:
             fuentes = [raiz / f for f in m.get("fuentes", [])]
             nombres = controlado.nombres_funciones_fuente(fuentes) if fuentes else None
-            et = controlado.parsear_map(raiz / m["map"], nombres_autor=nombres)
+            objeto = m.get("objeto")
+            if not objeto and m.get("fuentes"):
+                objeto = Path(m["fuentes"][0]).stem + ".obj"
+            kwargs = {"nombres_autor": nombres}
+            if objeto:
+                kwargs["objeto_autor"] = objeto
+            et = controlado.parsear_map(raiz / m["map"], **kwargs)
             entrada["relevantes"] = et.relevantes
             entrada["ruido"] = et.ruido
         corpus.append(entrada)
@@ -78,15 +88,23 @@ def correr(
                 centralidad_top=cfg.centralidad_top,
                 relevantes_verdaderas=m["relevantes"],
                 ruido_verdadero=m["ruido"],
+                detector_libreria=cfg.detector_libreria,
+                bsim_json=m.get("bsim_json"),
+                bsim_umbral_sim=cfg.bsim_umbral_sim,
+                bsim_umbral_sig=cfg.bsim_umbral_sig,
             )
             d = res.metricas.como_dict()
             d["muestra"] = m["nombre"]
             d["config"] = cfg.nombre
+            for etapa, seg in res.tiempos.items():
+                d["t_" + etapa] = seg
             filas.append(d)
     cols = ["muestra", "config", "total", "conservadas", "semillas",
             "rr", "nrr", "nrr_real", "rfr", "rfl",
             "cobertura_comportamiento", "relevantes_totales",
-            "relevantes_recuperadas", "bloques_conservados"]
+            "relevantes_recuperadas", "bloques_conservados",
+            "fragmentacion_grafo",
+            "t_e2_ruido", "t_e3_semillas", "t_e4_poda", "t_metricas", "t_total"]
     df = pd.DataFrame(filas)
     return df[[c for c in cols if c in df.columns]]
 

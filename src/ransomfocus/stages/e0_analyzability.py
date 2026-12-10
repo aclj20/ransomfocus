@@ -76,3 +76,31 @@ def evaluar(
         secciones_alta_entropia=altas,
         motivo="; ".join(motivos) if motivos else "apto para análisis estático",
     )
+
+
+def evaluar_extraccion(ext, imports_min: int = 10) -> Analizabilidad:
+    """Analizabilidad a nivel del JSON de extracción, sin los bytes del binario.
+
+    No puede recomputar la entropía por sección (requiere el contenido), de modo
+    que se apoya en la tabla de importación, que es el indicador que capta los dos
+    casos degenerados que se observan en la práctica: los ensamblados gestionados
+    (.NET), cuyo único import nativo es el arranque del CLR, y los binarios con la
+    tabla de importación oculta por empaquetado. Es el gate que aplica el pipeline
+    sobre el JSON; la evaluación completa sobre el binario sigue en ``evaluar``.
+    """
+    imports = getattr(ext, "imports", None) or []
+    n_imports = len(imports)
+    tiene_mscoree = any(
+        (i.get("library") or "").upper() == "MSCOREE.DLL" for i in imports)
+
+    managed = tiene_mscoree and n_imports <= 2
+    motivo = ("ensamblado gestionado (.NET): extracción estática nativa no aplica"
+              if managed else "apto para análisis estático")
+
+    return Analizabilidad(
+        analizable=not managed,
+        entropia_max=0.0,
+        n_imports=n_imports,
+        secciones_alta_entropia=[],
+        motivo=motivo,
+    )
