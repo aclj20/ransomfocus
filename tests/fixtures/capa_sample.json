@@ -1,0 +1,23 @@
+{
+  "meta": {"version": "test"},
+  "rules": {
+    "encrypt data": {
+      "meta": {"name": "encrypt data"},
+      "matches": [
+        [{"type": "absolute", "value": 4198400}, {"success": true}]
+      ]
+    },
+    "delete volume shadow copies": {
+      "meta": {"name": "delete volume shadow copies"},
+      "matches": [
+        [{"type": "absolute", "value": 4199168}, {"success": true}]
+      ]
+    },
+    "regla sin coincidencia de funcion": {
+      "meta": {"name": "regla sin coincidencia de funcion"},
+      "matches": [
+        [{"type": "absolute", "value": 9999999}, {"success": true}]
+      ]
+    }
+  }
+}
