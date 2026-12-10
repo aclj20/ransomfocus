@@ -17,3 +17,6 @@ data/
 *.gpr
 *.rep
 *.lock
+
+# manifiesto local de experimentos (rutas/muestras locales)
+config/dev_usables.toml
