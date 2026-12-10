@@ -1,0 +1,39 @@
+
+categorias:
+  - id: cifrado
+    attack: T1486
+    apis: [CryptEncrypt, CryptAcquireContext, CryptDeriveKey, CryptGenKey,
+           BCryptEncrypt, BCryptGenerateSymmetricKey, CryptImportKey]
+
+  - id: descubrimiento_archivos
+    attack: T1083
+    apis: [FindFirstFile, FindNextFile, FindFirstFileEx, GetLogicalDrives,
+           GetDriveType, SHGetKnownFolderPath]
+
+  - id: inhibir_recuperacion
+    attack: T1490
+    apis: [CreateProcess, ShellExecute, WinExec]
+    cadenas: [vssadmin, "delete shadows", bcdedit, wbadmin, "shadowcopy"]
+
+  - id: persistencia
+    attack: T1547
+    apis: [RegSetValueEx, RegCreateKeyEx]
+    cadenas: ["\\CurrentVersion\\Run"]
+
+  - id: evasion_antianalisis
+    attack: T1497
+    apis: [IsDebuggerPresent, CheckRemoteDebuggerPresent, GetTickCount,
+           QueryPerformanceCounter, NtQueryInformationProcess]
+
+  - id: resolucion_dinamica
+    attack: T1027.007
+    apis: [LoadLibrary, GetProcAddress, LdrLoadDll, LdrGetProcedureAddress]
+
+  - id: nota_rescate
+    attack: T1486
+    cadenas: ["readme", "decrypt", "your files", "ransom", ".locked", "bitcoin",
+              "how to", "recover"]
+
+  - id: propagacion_red
+    attack: T1135
+    apis: [NetShareEnum, WNetOpenEnum, NetServerEnum]

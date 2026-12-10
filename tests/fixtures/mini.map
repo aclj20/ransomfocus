@@ -1,0 +1,14 @@
+ sample_tool
+
+ Timestamp is 00000000 (Sat Jan 01 00:00:00 2000)
+
+ Preferred load address is 0000000140000000
+
+ Address         Publics by Value              Rva+Base               Lib:Object
+
+ 0001:00000000       scan_directory            0000000140001000 f   sample_tool.obj
+ 0001:00000200       hash_file                 0000000140001200 f   sample_tool.obj
+ 0001:00000400       _vfprintf_l               0000000140001400 f   sample_tool.obj
+ 0002:00000000       printf                    0000000140002000 f   libcmt.lib:printf.obj
+ 0002:00000100       $unwind$printf            0000000140002100 f   libcmt.lib:printf.obj
+ 0002:00000200       _some_global                0000000140002200     libcmt.lib:data.obj

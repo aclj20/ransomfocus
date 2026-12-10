@@ -1,0 +1,54 @@
+
+[[muestra]]
+nombre = "sample_tool"
+extraccion = "data/extracciones/sample_tool.json"
+map = "data/_mock/sample_tool.map"
+fuentes = ["tests/fixtures/mock/sample_tool.c"]
+
+[[muestra]]
+nombre = "hash_scan"
+extraccion = "data/extracciones/ctrl_hash_scan.json/hash_scan.json"
+map = "data/controlado_bin/hash_scan.map"
+fuentes = ["tests/fixtures/controlado/hash_scan.c"]
+
+[[muestra]]
+nombre = "dir_report"
+extraccion = "data/extracciones/ctrl_dir_report.json/dir_report.json"
+map = "data/controlado_bin/dir_report.map"
+fuentes = ["tests/fixtures/controlado/dir_report.c"]
+
+[[muestra]]
+nombre = "reg_inventory"
+extraccion = "data/extracciones/ctrl_reg_inventory.json/reg_inventory.json"
+map = "data/controlado_bin/reg_inventory.map"
+fuentes = ["tests/fixtures/controlado/reg_inventory.c"]
+
+[[muestra]]
+nombre = "log_archiver"
+extraccion = "data/extracciones/ctrl_log_archiver.json/log_archiver.json"
+map = "data/controlado_bin/log_archiver.map"
+fuentes = ["tests/fixtures/controlado/log_archiver.c"]
+
+[[muestra]]
+nombre = "csv_merge"
+extraccion = "data/extracciones/ctrl_csv_merge.json/csv_merge.json"
+map = "data/controlado_bin/csv_merge.map"
+fuentes = ["tests/fixtures/controlado/csv_merge.c"]
+
+[[muestra]]
+nombre = "hash_dedup"
+extraccion = "data/extracciones/ctrl_hash_dedup.json/hash_dedup.json"
+map = "data/controlado_bin/hash_dedup.map"
+fuentes = ["tests/fixtures/controlado/hash_dedup.c"]
+
+[[muestra]]
+nombre = "env_probe"
+extraccion = "data/extracciones/ctrl_env_probe.json/env_probe.json"
+map = "data/controlado_bin/env_probe.map"
+fuentes = ["tests/fixtures/controlado/env_probe.c"]
+
+[[muestra]]
+nombre = "file_sync"
+extraccion = "data/extracciones/ctrl_file_sync.json/file_sync.json"
+map = "data/controlado_bin/file_sync.map"
+fuentes = ["tests/fixtures/controlado/file_sync.c"]

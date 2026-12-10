@@ -18,9 +18,7 @@ from pathlib import Path
 
 _HEX = set("0123456789abcdefABCDEF")
 
-# palabras que parecen llamadas pero no son definiciones de función
 _NO_FUNC = {"if", "for", "while", "switch", "return", "sizeof", "do", "else"}
-# definición de función en C: al inicio de línea, tipo + nombre + '(' sin ';'
 _DEF_RE = re.compile(r"^[A-Za-z_][\w \t\*]*?\b([A-Za-z_]\w*)\s*\([^;{]*\)\s*\{?\s*$",
                      re.MULTILINE)
 
@@ -42,14 +40,14 @@ def nombres_funciones_fuente(paths: list[str | Path]) -> set[str]:
 
 
 def _es_hex16(t: str) -> bool:
-    return len(t) == 16 and all(c in _HEX for c in t)
+    return len(t) in (8, 16) and all(c in _HEX for c in t)
 
 
 @dataclass
 class Etiquetas:
-    relevantes: set[str] = field(default_factory=set)   # ids "0x..." del autor
-    ruido: set[str] = field(default_factory=set)         # ids "0x..." de librería
-    nombres: dict[str, str] = field(default_factory=dict)  # id -> símbolo
+    relevantes: set[str] = field(default_factory=set)
+    ruido: set[str] = field(default_factory=set)
+    nombres: dict[str, str] = field(default_factory=dict)
     objeto_autor: str = ""
 
     def total(self) -> int:
@@ -78,7 +76,6 @@ def parsear_map(
         toks = linea.split()
         if len(toks) < 4 or ":" not in toks[0]:
             continue
-        # localizar la columna Rva+Base (16 dígitos hex)
         rva_idx = None
         for i in range(1, len(toks)):
             if _es_hex16(toks[i]):
@@ -87,18 +84,19 @@ def parsear_map(
         if rva_idx is None:
             continue
         despues = toks[rva_idx + 1:]
-        if "f" not in despues:       # solo funciones (flag 'f')
+        if "f" not in despues:
             continue
         simbolo = " ".join(toks[1:rva_idx])
-        if simbolo.startswith("$"):   # metadatos ($unwind$, etc.)
+        if simbolo.startswith("$"):
             continue
         objeto = despues[-1]
         addr = int(toks[rva_idx], 16)
-        fid = "0x%x" % addr
+        fid = "0x%08x" % addr
 
         es_autor = objeto == objeto_autor
         if nombres_autor is not None:
-            es_autor = es_autor and (simbolo in nombres_autor)
+            cand = simbolo[1:] if simbolo.startswith("_") else simbolo
+            es_autor = es_autor and (simbolo in nombres_autor or cand in nombres_autor)
 
         if es_autor:
             et.relevantes.add(fid)
