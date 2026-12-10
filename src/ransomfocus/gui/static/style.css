@@ -18,12 +18,22 @@ header h1 { font-size: 18px; margin: 0; letter-spacing: .5px; }
 .controls { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
 .controls label { font-size: 13px; display: flex; align-items: center; gap: 6px; }
 .controls .chk { gap: 4px; }
-select, button { font-size: 13px; padding: 4px 8px; border-radius: 5px; border: none; }
+select, button, input[type="search"] { font-size: 13px; padding: 4px 8px; border-radius: 5px; border: none; }
+input[type="search"] { width: 220px; }
 button {
   background: #d7263d; color: #fff; cursor: pointer; font-weight: 600;
   padding: 5px 14px;
 }
 button:hover { background: #b51e30; }
+button.sec { background: #37475a; }
+button.sec:hover { background: #2a3645; }
+.sep { width: 1px; height: 22px; background: #3a4a5c; }
+
+.pista {
+  position: absolute; left: 12px; top: 12px;
+  background: rgba(255,255,255,.9); border-radius: 6px; padding: 5px 10px;
+  font-size: 12px; color: #40505f; box-shadow: 0 1px 4px rgba(0,0,0,.12);
+}
 
 main { display: flex; height: calc(100vh - 54px); }
 #grafo-wrap { position: relative; flex: 1 1 auto; }
@@ -68,3 +78,77 @@ main { display: flex; height: calc(100vh - 54px); }
 #revision li:hover { background: #eef2f5; }
 #revision li .nom { font-weight: 600; }
 #revision li .comp { color: #5a6b7b; font-size: 12px; }
+
+.vercodigo {
+  margin-top: 10px; width: 100%; background: #37475a; font-size: 13px;
+}
+.vercodigo:hover { background: #2a3645; }
+
+.codigo {
+  position: fixed; inset: 0; z-index: 50;
+  background: #eef1f4; display: flex; flex-direction: column;
+}
+.codigo.oculto { display: none; }
+.codigo-top {
+  background: #1d2733; color: #fff; padding: 8px 16px;
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+.codigo-top strong { font-family: Consolas, monospace; font-size: 14px; }
+.codigo-leyenda { display: flex; gap: 14px; font-size: 12px; }
+.codigo-leyenda span { display: flex; align-items: center; gap: 6px; }
+.codigo-leyenda .barra {
+  width: 16px; height: 3px; border-radius: 2px; display: inline-block;
+}
+.codigo-cuerpo { flex: 1 1 auto; display: flex; min-height: 0; }
+#cfg {
+  flex: 1 1 auto; position: relative;
+  background: linear-gradient(#f6fafc, #d8e6f0);
+}
+
+.idablk {
+  background: #ffffff; border: 1px solid #5b6b79; border-radius: 2px;
+  font-family: Consolas, "Courier New", monospace; font-size: 12px; line-height: 16px;
+  color: #1d2733; box-shadow: 1px 1px 3px rgba(0,0,0,.18);
+  white-space: nowrap; overflow: hidden; text-align: left;
+}
+
+.idablk.cls-malicioso { border-color: #d7263d; border-width: 2px; }
+.idablk.cls-incierto  { border-color: #f4a71d; border-width: 2px; }
+.idablk.cls-benigno   { border-color: #2a9d8f; border-width: 2px; }
+.idablk-h {
+  font-weight: 700; color: #fff;
+  padding: 2px 8px; border-bottom: 1px solid rgba(0,0,0,.15);
+}
+.idablk.cls-malicioso .idablk-h { background: #d7263d; }
+.idablk.cls-incierto  .idablk-h { background: #f4a71d; color: #3a2d00; }
+.idablk.cls-benigno   .idablk-h { background: #2a9d8f; }
+.idaln { padding: 0 8px; }
+.idaln.sem { background: #fdeef0; }
+.idablk .mn { color: #0a3aa0; }
+.idablk .op { color: #1d2733; }
+.idablk .cmt { color: #d7263d; font-weight: 600; }
+.idablk .cmt2 { color: #0a7d7d; }
+#cfg .aviso, #cfg .aviso code {
+  position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%);
+  text-align: center; color: #5a6b7b; font-size: 14px; line-height: 1.6;
+}
+#cfg .aviso code { position: static; transform: none; background: #e1e7ec;
+  padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+#llamadas {
+  width: 300px; flex: 0 0 300px; background: #fff; border-left: 1px solid #dde3e8;
+  overflow-y: auto; padding: 14px 16px;
+}
+#llamadas h4 { font-size: 13px; margin: 16px 0 6px; color: #37475a; }
+#codigo-meta { font-size: 13px; }
+#codigo-meta div { margin-top: 4px; }
+#codigo-meta .campo { color: #5a6b7b; }
+#callees, #callers { list-style: none; margin: 0; padding: 0; }
+#callees li, #callers li {
+  padding: 6px 9px; border-radius: 6px; margin-bottom: 4px; cursor: pointer;
+  border-left: 4px solid #ccc; background: #f7f9fb; font-size: 13px;
+  font-family: Consolas, monospace;
+}
+#callees li:hover, #callers li:hover { background: #eef2f5; }
+#callees li.vacio, #callers li.vacio {
+  cursor: default; color: #9aa7b4; border-left-color: transparent; background: none;
+}

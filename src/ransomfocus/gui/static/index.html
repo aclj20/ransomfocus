@@ -6,6 +6,9 @@
   <title>ransomfocus</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://unpkg.com/cytoscape@3.30.2/dist/cytoscape.min.js"></script>
+  <script src="https://unpkg.com/dagre@0.8.5/dist/dagre.min.js"></script>
+  <script src="https://unpkg.com/cytoscape-dagre@2.5.0/cytoscape-dagre.js"></script>
+  <script src="https://unpkg.com/cytoscape-node-html-label@1.2.2/dist/cytoscape-node-html-label.min.js"></script>
 </head>
 <body>
   <header>
@@ -21,12 +24,18 @@
       <label class="chk"><input type="checkbox" id="centralidad"> centralidad</label>
       <label class="chk"><input type="checkbox" id="ruido"> mostrar benignos</label>
       <button id="run">Analizar</button>
+      <span class="sep"></span>
+      <input type="search" id="buscar" placeholder="buscar función (nombre o 0x…)" />
+      <button id="reset" class="sec">Reiniciar vista</button>
+      <button id="expandir" class="sec">Expandir todo</button>
+      <button id="exportar" class="sec">Exportar PNG</button>
     </div>
   </header>
 
   <main>
     <section id="grafo-wrap">
       <div id="cy"></div>
+      <div class="pista">Clic en un nodo para desplegar las funciones que invoca (▸ tiene llamadas sin desplegar)</div>
       <div class="leyenda">
         <span><i class="dot" style="background:#d7263d"></i> malicioso (semilla)</span>
         <span><i class="dot" style="background:#f4a71d"></i> incierto (contexto)</span>
@@ -41,6 +50,32 @@
       <ul id="revision"></ul>
     </aside>
   </main>
+
+  <div id="codigo" class="codigo oculto">
+    <div class="codigo-top">
+      <button id="codigo-volver" class="sec" style="display:none">◀ Volver</button>
+      <strong id="codigo-titulo"></strong>
+      <span class="sep"></span>
+      <span class="codigo-leyenda">
+        <b>Bloques:</b>
+        <span><i class="dot" style="background:#d7263d"></i> malicioso</span>
+        <span><i class="dot" style="background:#f4a71d"></i> contexto</span>
+        <span><i class="dot" style="background:#2a9d8f"></i> plomería</span>
+      </span>
+      <span class="sep"></span>
+      <button id="codigo-cerrar" class="sec">▦ Mapa de funciones</button>
+    </div>
+    <div class="codigo-cuerpo">
+      <div id="cfg"></div>
+      <aside id="llamadas">
+        <div id="codigo-meta"></div>
+        <h4>Llama a</h4>
+        <ul id="callees"></ul>
+        <h4>Llamada por</h4>
+        <ul id="callers"></ul>
+      </aside>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>
